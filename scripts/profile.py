@@ -141,6 +141,22 @@ def restore_all() -> None:
             toggle(path, True)
 
 
+def state_of(name: str):
+    """on | off | partial и список отсутствующих файлов."""
+    data = ENTITIES[name]
+    live = [item for item in data["files"] if (root / item).exists()]
+    off = [item for item in data["files"] if (root / (item + ".off")).exists()]
+    missing = [
+        item for item in data["files"]
+        if not (root / item).exists() and not (root / (item + ".off")).exists()
+    ]
+    if missing:
+        return "partial", missing
+    if live and off:
+        return "partial", [item for item in data["files"] if (root / (item + ".off")).exists()]
+    return ("on" if live else "off"), []
+
+
 def current() -> set:
     return {
         name for name, data in ENTITIES.items()
@@ -154,8 +170,20 @@ def main() -> int:
         print(__doc__.strip())
         return 0
     if args == ["--status"]:
-        print("включено: " + (", ".join(sorted(current())) or "ничего"))
-        return 0
+        broken = False
+        for name in ENTITIES:
+            state, missing = state_of(name)
+            if state == "on":
+                print(f"{name}: включён")
+            elif state == "off":
+                print(f"{name}: выключен")
+            else:
+                broken = True
+                print(f"{name}: НЕПОЛНЫЙ — нет {', '.join(missing)}")
+                print(f"  вернуть файлы: python3 scripts/profile.py --restore")
+        enabled = {name for name in ENTITIES if state_of(name)[0] == "on"}
+        print("агент по умолчанию: " + (default_agent(enabled) or "встроенный"))
+        return 1 if broken else 0
     if args == ["--restore"]:
         migrate()
         restore_all()
@@ -203,6 +231,16 @@ def main() -> int:
         return 2
 
     migrate()
+
+    broken = False
+    for name in enabled:
+        state, missing = state_of(name)
+        if state == "partial":
+            broken = True
+            print(f"{name}: неполный набор — нет {', '.join(missing)}")
+            print("Установка не выполнена. Верните файлы: python3 scripts/profile.py --restore")
+    if broken:
+        return 1
 
     for name, data in ENTITIES.items():
         for path in data["files"]:

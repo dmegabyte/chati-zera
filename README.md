@@ -42,6 +42,9 @@ curl -fsSL .../install.sh | sh -s -- --focus --zera     # Antigravity Focus + ZE
 curl -fsSL .../install.sh | sh -s -- --focus            # только Antigravity Focus
 ```
 
+`focus` ставится одной командой целиком: плагин с семью инструментами, пять ролей
+и правила внутри них. Отдельно плагин без правил поставить нельзя.
+
 `chati` и `focus` — разные основные агенты, вместе не включаются. `zera` — принцип,
 сочетается с любой из них и работает сам по себе.
 
@@ -80,7 +83,7 @@ python3 scripts/profile.py focus zera   # вернуть свой состав
 |---|---|---|
 | `chati` | правила, координатор `ЧАТИ`, исполнитель `executor` | `AGENTS.md`, `chati-style.md`, `agents/chati.md`, `agents/executor.md` |
 | `zera` | принцип нулевой энтропии, кардинальное правило, уборка структуры | `ZERA.md`, `core-rules.md`, `skills/zera-cleanup` |
-| `focus` | плагин с семью инструментами и пять ролей (OpenCode 2.x) | `plugins/antigravity-focus/`, `agents/{antigravity-focus,evidence-scout,code-reviewer,coder,deep-research}.md` |
+| `focus` | единый пакет: плагин с семью инструментами, пять ролей и правила внутри них (OpenCode 2.x) | `plugins/antigravity-focus/`, `agents/{antigravity-focus,evidence-scout,code-reviewer,coder,deep-research}.md` |
 
 `zera` сочетается с чем угодно. `chati` и `focus` — два разных основных агента,
 поэтому взаимоисключающие: включите один.

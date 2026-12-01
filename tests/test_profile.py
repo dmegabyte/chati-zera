@@ -145,6 +145,34 @@ class EntitiesTest(unittest.TestCase):
         self.assertTrue(self.exists("plugins/antigravity-focus/index.js"))
         self.assertFalse(self.exists("plugins.off"))
 
+    def test_partial_focus_is_refused(self) -> None:
+        # «поставили плагин, а правила забыли»: частичная установка не применяется
+        (self.repo / "agents" / "coder.md").unlink()
+        result = self.run_profile("focus")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("неполный набор", result.stdout)
+        self.assertTrue(self.exists("AGENTS.md"))
+        self.assertFalse(self.exists("plugins.off"))
+        self.assertTrue(self.exists("agents/antigravity-focus.md"))
+
+    def test_status_reports_partial_focus(self) -> None:
+        (self.repo / "agents" / "evidence-scout.md").unlink()
+        result = self.run_profile("--status")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("НЕПОЛНЫЙ", result.stdout)
+        self.assertIn("--restore", result.stdout)
+
+    def test_focus_install_is_one_step(self) -> None:
+        result = self.run_profile("focus", "zera")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for name in ("plugins/antigravity-focus/index.js", "plugins/antigravity-focus/tests/focus.test.mjs",
+                     "agents/antigravity-focus.md", "agents/evidence-scout.md", "agents/code-reviewer.md",
+                     "agents/coder.md", "agents/deep-research.md"):
+            self.assertTrue(self.exists(name), name)
+        config = load_config(self.repo)
+        self.assertEqual(config["default_agent"], "antigravity-focus")
+        self.assertEqual(len(config["plugins"]), 1)
+
     def test_unknown_entity(self) -> None:
         result = self.run_profile("chati", "nope")
         self.assertEqual(result.returncode, 2)
