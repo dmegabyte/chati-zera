@@ -28,12 +28,22 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.ps1 | iex
 ```
 
-Одна команда ставит ЧАТИ и ZERA вместе: клонирует репозиторий в `~/.config/opencode`
+Одна команда ставит ЧАТИ, ZERA и инструменты фокуса вместе: клонирует репозиторий в `~/.config/opencode`
 (`%USERPROFILE%\.config\opencode`), создаёт `opencode.jsonc` и `AGENTS.local.md`,
 включает режим `both`. Существующие файлы не перезаписывает; если каталог занят
 чужим репозиторием — остановится и попросит указать другой.
 
-Нужен только один слой:
+Сразу с фокусом по умолчанию — та же установка плюс один флаг:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.sh | sh -s -- --agent focus
+opencode
+```
+
+Агент `antigravity-focus` поднимается с планом шагов, контрольными точками и семью
+своими инструментами. Требует OpenCode 2.x.
+
+Нужен только один слой правила:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.sh | sh -s -- --mode chati
@@ -108,6 +118,10 @@ python3 scripts/profile.py both
 |---|---|---|
 | `ЧАТИ` | primary | интерфейс и координация: простые задачи делает сам, помощников зовёт по делу |
 | `executor` | subagent | ограниченная реализация: код и локальные проверки |
+| `antigravity-focus` | primary | работа по цели с планом шагов и проверкой перед сдачей |
+
+Плюс слой фокуса: `evidence-scout`, `code-reviewer`, `coder`, `deep-research`.
+Его инструменты — в `plugins/antigravity-focus/`, подробности в [docs/focus.md](docs/focus.md).
 
 Встроенные роли OpenCode (`explore`, `general`) остаются доступны и не требуют настройки.
 Свои роли добавляются одним markdown-файлом — см. [docs/customize.md](docs/customize.md).
@@ -127,7 +141,9 @@ python3 scripts/profile.py both
 
 ## Чего здесь нет
 
-- **Плагинов.** Это машинный слой: положите свои в `plugin/` рядом с конфигом, в git они не входят.
+- **Плагинов, кроме инструментов фокуса.** Остальные — машинный слой: положите свои
+  в `plugin/` рядом с конфигом, в git они не входят. Исключение — `plugins/antigravity-focus/`:
+  без зависимостей, переносится вместе с ролью, выключается `--no-focus`.
 - **Личных MCP и токенов.** Добавьте свои через `opencode mcp add`.
 - **Проектных ролей и процедур.** Общий слой намеренно узкий: правила, координатор, исполнитель, ZERA.
 
@@ -191,16 +207,17 @@ install.ps1          установка одной командой (Windows)
 AGENTS.md            конституция
 chati-style.md       стиль объяснений
 core-rules.md        кардинальное правило (режим zera)
-agents/              2 роли
+agents/              роли: ядро и слой фокуса
 skills/              1 процедура
+plugins/             инструменты фокуса (V2)
 templates/           шаблоны конфига и локального оверлея
 scripts/             bootstrap, переключение режимов, проверка
-docs/                архитектура, ZERA, режимы, роли, процедуры, настройка
+docs/                архитектура, ZERA, режимы, роли, процедуры, фокус, настройка
 ```
 
 ## Требования
 
-- OpenCode 1.18+ (V1) или 2.x (V2).
+- OpenCode 1.18+ (V1) или 2.x (V2). Инструменты фокуса требуют V2: без неё ставьте `--no-focus`.
 - Провайдер моделей, доступный вашему аккаунту.
 - Git и Bash/PowerShell для установки.
 

@@ -12,3 +12,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Проверки репозитория
         run: python3 scripts/check.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Инструменты фокуса
+        run: node --test plugins/antigravity-focus/tests/focus.test.mjs

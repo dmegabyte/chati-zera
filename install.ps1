@@ -2,12 +2,16 @@
 #
 #   irm https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.ps1 | iex
 #   .\install.ps1 -Mode zera
+#   .\install.ps1 -NoFocus     не подключать инструменты фокуса (без OpenCode 2.x)
+#   .\install.ps1 -Agent focus агент по умолчанию: antigravity-focus
 #
 # По умолчанию ставит ЧАТИ и ZERA вместе в %USERPROFILE%\.config\opencode.
 param(
   [string]$Dir = "$env:USERPROFILE\.config\opencode",
   [ValidateSet("chati", "zera", "both")][string]$Mode = "both",
-  [string]$Model
+  [string]$Model,
+  [switch]$NoFocus,
+  [string]$Agent
 )
 
 $ErrorActionPreference = "Stop"
@@ -49,7 +53,12 @@ if ($Model) {
 $py = Get-Command python -ErrorAction SilentlyContinue
 if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
 if ($py) {
-  & $py.Source "$Dir\scripts\profile.py" $Mode
+  $focus = if ($NoFocus) { "--no-focus" } else { "--focus" }
+  if ($Agent) {
+    & $py.Source "$Dir\scripts\profile.py" $Mode $focus --agent $Agent
+  } else {
+    & $py.Source "$Dir\scripts\profile.py" $Mode $focus
+  }
 } else {
   if ($Mode -eq "both") {
     Write-Host "python не найден: режим both уже включён шаблоном."

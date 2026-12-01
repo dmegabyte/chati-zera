@@ -11,6 +11,8 @@ REPO="https://github.com/dmegabyte/chati-zera.git"
 TARGET="${CONFIG_DIR:-$HOME/.config/opencode}"
 MODE="both"
 MODEL=""
+FOCUS="--focus"
+AGENT=""
 
 usage() {
   cat <<'TXT'
@@ -19,6 +21,8 @@ usage() {
   --dir PATH     куда ставить (по умолчанию ~/.config/opencode)
   --mode MODE    chati | zera | both (по умолчанию both)
   --model NAME   прописать модель, например openai/gpt-5
+  --no-focus     не подключать инструменты фокуса (нужен OpenCode 2.x)
+  --agent NAME   агент по умолчанию: chati | focus (focus = antigravity-focus)
   -h, --help     эта справка
 TXT
 }
@@ -28,6 +32,8 @@ while [ $# -gt 0 ]; do
     --dir) TARGET="$2"; shift 2 ;;
     --mode) MODE="$2"; shift 2 ;;
     --model) MODEL="$2"; shift 2 ;;
+    --no-focus) FOCUS="--no-focus"; shift ;;
+    --agent) AGENT="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Неизвестный параметр: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -48,7 +54,7 @@ if [ -d "$TARGET/.git" ]; then
   case "$url" in
     *chati-zera*)
       echo "Уже установлено: $TARGET"
-      echo "Обновление: cd $TARGET && python3 scripts/profile.py both && git pull"
+      echo "Обновление: cd $TARGET && git pull && python3 scripts/profile.py both"
       ;;
     *)
       echo "В $TARGET уже другой git-репозиторий ($url)." >&2
@@ -78,13 +84,17 @@ if [ -n "$MODEL" ]; then
 fi
 
 if command -v python3 >/dev/null 2>&1; then
-  python3 "$TARGET/scripts/profile.py" "$MODE"
+  if [ -n "$AGENT" ]; then
+    python3 "$TARGET/scripts/profile.py" "$MODE" "$FOCUS" --agent "$AGENT"
+  else
+    python3 "$TARGET/scripts/profile.py" "$MODE" "$FOCUS"
+  fi
 else
   if [ "$MODE" = "both" ]; then
     echo "python3 не найден: режим both уже включён шаблоном."
   else
     echo "python3 не найден: переключите режим вручную после установки Python:" >&2
-    echo "  python3 $TARGET/scripts/profile.py $MODE" >&2
+    echo "  python3 $TARGET/scripts/profile.py $MODE $FOCUS${AGENT:+ --agent $AGENT}" >&2
   fi
 fi
 

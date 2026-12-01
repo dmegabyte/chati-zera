@@ -6,8 +6,13 @@ permission:
   task:
     "*": deny
     explore: allow
+    evidence-scout: allow
+    code-reviewer: allow
     executor: allow
+    coder: allow
+    deep-research: ask
   todowrite: allow
+  current_session: allow
   read: allow
   glob: allow
   grep: allow

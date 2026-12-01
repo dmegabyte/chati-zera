@@ -42,7 +42,29 @@ for folder in ("agents", "skills"):
         if "name:" not in block and "description:" not in block:
             errors.append(f"{rel(path)}: нет name или description")
 
-# 3. JSONC-шаблоны
+# 3. Плагин фокуса: файлы, роль, подключение в шаблонах
+focus = root / "plugins" / "antigravity-focus"
+if focus.exists():
+    for name in ("index.js", "README.md", "tests/focus.test.mjs"):
+        if not (focus / name).is_file():
+            errors.append(f"plugins/antigravity-focus: нет {name}")
+    index = focus / "index.js"
+    if index.is_file():
+        text = index.read_text(encoding="utf-8")
+        match = re.search(r"const AGENT = '([^']+)'", text)
+        if not match:
+            errors.append("plugins/antigravity-focus/index.js: не найдена константа AGENT")
+        else:
+            role = match.group(1)
+            paths = [root / folder / name for folder in ("agents", "agents.off") for name in (f"{role}.md", f"{role}.md.off")]
+            if not any(path.is_file() for path in paths):
+                errors.append(f"plugins/antigravity-focus: нет роли agents/{role}.md")
+    for template in ("templates/opencode.wsl.jsonc", "templates/opencode.windows.jsonc"):
+        path = root / template
+        if path.is_file() and "plugins/antigravity-focus" not in path.read_text(encoding="utf-8"):
+            errors.append(f"{template}: фокус не подключён в plugins")
+
+# 4. JSONC-шаблоны
 for path in root.rglob("*.jsonc"):
     if ".git" in path.parts:
         continue
