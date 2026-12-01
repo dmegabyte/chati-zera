@@ -18,7 +18,7 @@ from pathlib import Path
 
 ENTITIES = {
     "chati": {
-        "files": ["AGENTS.md", "chati-style.md", "agents/chati.md", "agents/executor.md"],
+        "files": ["AGENTS.md", "agents/chati.md", "agents/executor.md"],
         "agent": "chati",
     },
     "zera": {
@@ -70,13 +70,11 @@ def toggle(name: str, enabled: bool) -> None:
 
 
 def instructions(enabled: set) -> str:
-    files = []
+    files = ["style.md"]
     if "zera" in enabled:
         if "chati" not in enabled:
             files.append("core-rules.md")
         files.append("ZERA.md")
-    if "chati" in enabled:
-        files.append("chati-style.md")
     files.append("AGENTS.local.md")
     body = ",\n".join(f'    "{{{{DIR}}}}/{name}"' for name in files)
     return f'"instructions": [\n{body}\n  ],'

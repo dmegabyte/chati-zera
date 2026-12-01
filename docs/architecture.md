@@ -8,9 +8,10 @@
 
 | Сущность | Файлы | Подключается |
 |---|---|---|
-| `chati` | `AGENTS.md`, `chati-style.md`, `agents/chati.md`, `agents/executor.md` | `AGENTS.md` OpenCode читает сам, остальное через `instructions` и каталог `agents/` |
+| `chati` | `AGENTS.md`, `agents/chati.md`, `agents/executor.md` | `AGENTS.md` OpenCode читает сам, роли — из каталога `agents/` |
 | `zera` | `ZERA.md`, `core-rules.md`, `skills/zera-cleanup` | через `instructions` и каталог `skills/` |
 | `focus` | `plugins/antigravity-focus/`, пять ролей | каталог `plugins/` и путь в `plugins` конфига, только V2 |
+| Стиль | `style.md` | через `instructions`, всегда: общий для любой роли и субагентов |
 | Машинный слой | `AGENTS.local.md` | через `instructions`, всегда |
 | Настройки | `opencode.jsonc` | локальный файл, в репозиторий не входит |
 

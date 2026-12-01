@@ -112,13 +112,11 @@ if entities and config_path.is_file():
     except Exception as exc:  # noqa: BLE001
         errors.append(f"opencode.jsonc: невалидный JSON: {exc}")
     else:
-        expected = []
+        expected = ["style.md"]
         if states.get("zera") == "on":
             if states.get("chati") != "on":
                 expected.append("core-rules.md")
             expected.append("ZERA.md")
-        if states.get("chati") == "on":
-            expected.append("chati-style.md")
         expected.append("AGENTS.local.md")
         actual = [Path(item).name for item in config.get("instructions", [])]
         if actual != expected:

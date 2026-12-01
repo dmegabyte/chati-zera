@@ -81,7 +81,7 @@ python3 scripts/profile.py focus zera   # вернуть свой состав
 
 | Сущность | Что даёт | Файлы |
 |---|---|---|
-| `chati` | правила, координатор `ЧАТИ`, исполнитель `executor` | `AGENTS.md`, `chati-style.md`, `agents/chati.md`, `agents/executor.md` |
+| `chati` | правила, координатор `ЧАТИ`, исполнитель `executor` | `AGENTS.md`, `agents/chati.md`, `agents/executor.md` |
 | `zera` | принцип нулевой энтропии, кардинальное правило, уборка структуры | `ZERA.md`, `core-rules.md`, `skills/zera-cleanup` |
 | `focus` | единый пакет: плагин с семью инструментами, пять ролей и правила внутри них (OpenCode 2.x) | `plugins/antigravity-focus/`, `agents/{antigravity-focus,evidence-scout,code-reviewer,coder,deep-research}.md` |
 
@@ -107,7 +107,7 @@ python3 scripts/profile.py --restore    # вернуть все файлы пе�
 | Слой | Файлы | Зачем |
 |---|---|---|
 | Правила | `AGENTS.md` | 9 разделов: фокус, стиль, evidence, инструменты, границы, проверка, делегирование, git, ZERA |
-| Стиль | `chati-style.md` | объяснение простым языком |
+| Стиль | `style.md` | строгий технический партнёр: цель и метод, без сикофантии, формат ответа; общий для любой роли |
 | Кардинальное правило | `core-rules.md` | при `zera` без `chati`: без источника нет факта |
 | Роли | `agents/` | 2 у `chati`, 5 у `focus` |
 | Процедуры | `skills/` — 1 каталог | ZERA-уборка структуры |
@@ -156,6 +156,7 @@ python3 scripts/profile.py --restore    # вернуть все файлы пе�
    `AGENTS.md` из каталога конфига OpenCode читает сам.
 2. Роли лежат в `agents/*.md` — это markdown с frontmatter: описание, режим, права.
 3. Скиллы лежат в `skills/<имя>/SKILL.md` и подгружаются по требованию, а не висят в контексте.
+   Стиль (`style.md`) подключается всегда: это текст в `instructions`, а не плагин.
 4. Машинные отличия — в `AGENTS.local.md`: пути, оболочка, доступные MCP.
 
 Правила не привязаны к конкретному MCP-серверу. Если поиска по документации нет,
@@ -208,7 +209,7 @@ cd ~/.config/opencode && git pull
 install.sh           установка одной командой (Linux/WSL)
 install.ps1          установка одной командой (Windows)
 AGENTS.md            конституция
-chati-style.md       стиль объяснений
+style.md             строгий стиль ответов (общий слой)
 core-rules.md        кардинальное правило (zera без chati)
 agents/              роли: ядро и слой фокуса
 skills/              1 процедура

@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parent.parent
 SKELETON = """{
   "default_agent": "chati",
   "instructions": [
-    "{{CONFIG_DIR}}/chati-style.md"
+    "{{CONFIG_DIR}}/style.md"
   ],
   "mcp": {
     "servers": {}
@@ -65,10 +65,10 @@ class EntitiesTest(unittest.TestCase):
     def test_chati_and_zera_default(self) -> None:
         result = self.run_profile("chati", "zera")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        for name in ("AGENTS.md", "chati-style.md", "agents/chati.md", "agents/executor.md",
+        for name in ("AGENTS.md", "style.md", "agents/chati.md", "agents/executor.md",
                      "ZERA.md", "core-rules.md", "skills/zera-cleanup"):
             self.assertTrue(self.exists(name), name)
-        self.assertEqual(instruction_names(self.repo), ["ZERA.md", "chati-style.md", "AGENTS.local.md"])
+        self.assertEqual(instruction_names(self.repo), ["style.md", "ZERA.md", "AGENTS.local.md"])
         config = load_config(self.repo)
         self.assertEqual(config["default_agent"], "chati")
         self.assertNotIn("plugins", config)
@@ -84,9 +84,9 @@ class EntitiesTest(unittest.TestCase):
         self.assertTrue(self.exists("ZERA.md"))
         self.assertTrue(self.exists("skills/zera-cleanup"))
         self.assertTrue(self.exists("AGENTS.md.off"))
-        self.assertTrue(self.exists("chati-style.md.off"))
+        self.assertTrue(self.exists("style.md"))
         self.assertTrue(self.exists("agents/chati.md.off"))
-        self.assertEqual(instruction_names(self.repo), ["core-rules.md", "ZERA.md", "AGENTS.local.md"])
+        self.assertEqual(instruction_names(self.repo), ["style.md", "core-rules.md", "ZERA.md", "AGENTS.local.md"])
         self.assertNotIn("default_agent", load_config(self.repo))
 
     def test_focus_and_zera(self) -> None:
@@ -102,12 +102,12 @@ class EntitiesTest(unittest.TestCase):
         self.assertEqual(config["default_agent"], "antigravity-focus")
         self.assertEqual(len(config["plugins"]), 1)
         self.assertTrue(config["plugins"][0].endswith("plugins/antigravity-focus"))
-        self.assertEqual(instruction_names(self.repo), ["core-rules.md", "ZERA.md", "AGENTS.local.md"])
+        self.assertEqual(instruction_names(self.repo), ["style.md", "core-rules.md", "ZERA.md", "AGENTS.local.md"])
 
     def test_focus_alone(self) -> None:
         result = self.run_profile("focus")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(instruction_names(self.repo), ["AGENTS.local.md"])
+        self.assertEqual(instruction_names(self.repo), ["style.md", "AGENTS.local.md"])
         self.assertEqual(load_config(self.repo)["default_agent"], "antigravity-focus")
 
     def test_chati_and_focus_are_exclusive(self) -> None:

@@ -5,7 +5,7 @@
 
 | Сущность | Что это | Файлы |
 |---|---|---|
-| `chati` | агентная персона: правила, координатор `ЧАТИ`, исполнитель `executor` | `AGENTS.md`, `chati-style.md`, `agents/chati.md`, `agents/executor.md` |
+| `chati` | агентная персона: правила, координатор `ЧАТИ`, исполнитель `executor` | `AGENTS.md`, `agents/chati.md`, `agents/executor.md` |
 | `zera` | принцип нулевой энтропии, кардинальное правило и уборка структуры | `ZERA.md`, `core-rules.md`, `skills/zera-cleanup` |
 | `focus` | инструменты фокуса: плагин с семью инструментами и пять ролей | `plugins/antigravity-focus/`, `agents/antigravity-focus.md`, `agents/{evidence-scout,code-reviewer,coder,deep-research}.md` |
 
@@ -30,11 +30,14 @@
 
 | Набор | `instructions` | `default_agent` | `plugins` |
 |---|---|---|---|
-| chati + zera | `ZERA.md`, `chati-style.md`, `AGENTS.local.md` | `chati` | ключа нет |
-| chati | `chati-style.md`, `AGENTS.local.md` | `chati` | ключа нет |
-| zera | `core-rules.md`, `ZERA.md`, `AGENTS.local.md` | ключа нет | ключа нет |
-| focus + zera | `core-rules.md`, `ZERA.md`, `AGENTS.local.md` | `antigravity-focus` | путь к плагину |
-| focus | `AGENTS.local.md` | `antigravity-focus` | путь к плагину |
+| chati + zera | `style.md`, `ZERA.md`, `AGENTS.local.md` | `chati` | ключа нет |
+| chati | `style.md`, `AGENTS.local.md` | `chati` | ключа нет |
+| zera | `style.md`, `core-rules.md`, `ZERA.md`, `AGENTS.local.md` | ключа нет | ключа нет |
+| focus + zera | `style.md`, `core-rules.md`, `ZERA.md`, `AGENTS.local.md` | `antigravity-focus` | путь к плагину |
+| focus | `style.md`, `AGENTS.local.md` | `antigravity-focus` | путь к плагину |
+
+`style.md` — общий слой, а не сущность: он подключается всегда и действует для любого
+агента, включая субагентов. Это стиль ответа и порядок решения задач, а не набор ролей.
 
 `core-rules.md` появляется только когда `chati` выключен: в `AGENTS.md` правило
 «без источника нет факта» уже есть, а без конституции его нужно продублировать.
