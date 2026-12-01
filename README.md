@@ -28,76 +28,76 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.ps1 | iex
 ```
 
-Одна команда ставит ЧАТИ, ZERA и инструменты фокуса вместе: клонирует репозиторий в `~/.config/opencode`
-(`%USERPROFILE%\.config\opencode`), создаёт `opencode.jsonc` и `AGENTS.local.md`,
-включает режим `both`. Существующие файлы не перезаписывает; если каталог занят
-чужим репозиторием — остановится и попросит указать другой.
+Одна команда клонирует репозиторий в `~/.config/opencode`
+(`%USERPROFILE%\.config\opencode`), создаёт `opencode.jsonc` и `AGENTS.local.md`.
+Без флагов ставит `chati` + `zera`. Существующие файлы не перезаписывает; если каталог
+занят чужим репозиторием — остановится и попросит указать другой.
 
-Сразу с фокусом по умолчанию — та же установка плюс один флаг:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.sh | sh -s -- --agent focus
-opencode
-```
-
-Агент `antigravity-focus` поднимается с планом шагов, контрольными точками и семью
-своими инструментами. Требует OpenCode 2.x.
-
-Нужен только один слой правила:
+Сущности включаются независимо:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.sh | sh -s -- --mode chati
-curl -fsSL https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.sh | sh -s -- --mode zera
+curl -fsSL .../install.sh | sh -s -- --chati            # ЧАТИ и executor
+curl -fsSL .../install.sh | sh -s -- --zera             # ZERA и zera-cleanup
+curl -fsSL .../install.sh | sh -s -- --focus --zera     # Antigravity Focus + ZERA
+curl -fsSL .../install.sh | sh -s -- --focus            # только Antigravity Focus
 ```
+
+`chati` и `focus` — разные основные агенты, вместе не включаются. `zera` — принцип,
+сочетается с любой из них и работает сам по себе.
 
 Модель можно прописать сразу:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.sh | sh -s -- --model provider/model
+curl -fsSL .../install.sh | sh -s -- --model provider/model
 ```
 
-Если репозиторий уже склонирован, достаточно `./scripts/bootstrap.sh`, а режим меняется
-через `python3 scripts/profile.py chati|zera|both`.
+Если репозиторий уже склонирован, достаточно `./scripts/bootstrap.sh`, а состав
+меняется через `python3 scripts/profile.py chati zera` или `focus zera`.
 
-Повторный запуск установщика ничего не обновляет: он только применяет выбранный режим.
-Обновление — вручную, и в режиме `zera` сначала верните `both`, иначе `git pull` споткнётся
-о переименованные файлы:
+Повторный запуск установщика ничего не обновляет: он только применяет выбранный состав.
+Обновление — вручную. Перед `git pull` верните файлы на место, иначе pull споткнётся
+о переименованные в `.off`:
 
 ```sh
 cd ~/.config/opencode
-python3 scripts/profile.py both
+python3 scripts/profile.py --restore
 git pull
+python3 scripts/profile.py focus zera   # вернуть свой состав
 ```
 
 Дальше:
 
 1. `opencode auth login` — вход в провайдера моделей.
-2. `opencode api get /api/agent` — проверка: должно быть 2 роли плюс встроенные.
+2. `opencode debug agents` — проверка: в списке есть роли выбранной сущности.
 3. `opencode run "Ответь одним словом: OK"` — сквозная проверка.
 
 Модель в шаблоне не задана. Посмотрите доступные командой `opencode models`, затем добавьте
 `"model": "<provider>/<model>"` в `opencode.jsonc` — или выберите модель в TUI через `/model`.
 
-## Три режима
+## Три сущности
 
-Слои независимы: можно поставить только ассистента, только ZERA или всё вместе.
-
-| Режим | Состав | Кому |
+| Сущность | Что даёт | Файлы |
 |---|---|---|
-| `both` (по умолчанию) | правила + `ЧАТИ` + `executor` + ZERA | полный набор |
-| `chati` | правила + `ЧАТИ` + `executor`, без ZERA | нужен только ассистент |
-| `zera` | ZERA + кардинальное правило + `zera-cleanup`, без персоны | нужен принцип и уборка структуры |
+| `chati` | правила, координатор `ЧАТИ`, исполнитель `executor` | `AGENTS.md`, `chati-style.md`, `agents/chati.md`, `agents/executor.md` |
+| `zera` | принцип нулевой энтропии, кардинальное правило, уборка структуры | `ZERA.md`, `core-rules.md`, `skills/zera-cleanup` |
+| `focus` | плагин с семью инструментами и пять ролей (OpenCode 2.x) | `plugins/antigravity-focus/`, `agents/{antigravity-focus,evidence-scout,code-reviewer,coder,deep-research}.md` |
+
+`zera` сочетается с чем угодно. `chati` и `focus` — два разных основных агента,
+поэтому взаимоисключающие: включите один.
 
 ```sh
-python3 scripts/profile.py chati
+python3 scripts/profile.py chati zera
+python3 scripts/profile.py focus zera
 python3 scripts/profile.py zera
-python3 scripts/profile.py both
+python3 scripts/profile.py --status     # что включено сейчас
+python3 scripts/profile.py --restore    # вернуть все файлы перед git pull
 ```
 
-Команда меняет блок `instructions` в `opencode.jsonc` и включает нужные каталоги:
-выключенные получают суффикс `.off`, данные не удаляются. Выбранный режим хранится в `.profile`.
+Команда собирает конфиг из выбранных сущностей: блок `instructions`, `default_agent`
+и `plugins`. Выключенные файлы получают суффикс `.off`, данные не удаляются;
+выбранный состав хранится в `.profile`.
 
-Подробно: [docs/profiles.md](docs/profiles.md).
+Подробно: [docs/entities.md](docs/entities.md).
 
 ## Что внутри
 
@@ -105,23 +105,23 @@ python3 scripts/profile.py both
 |---|---|---|
 | Правила | `AGENTS.md` | 9 разделов: фокус, стиль, evidence, инструменты, границы, проверка, делегирование, git, ZERA |
 | Стиль | `chati-style.md` | объяснение простым языком |
-| Кардинальное правило | `core-rules.md` | только в режиме `zera`: без источника нет факта |
-| Роли | `agents/` — 2 файла | координатор и исполнитель |
+| Кардинальное правило | `core-rules.md` | при `zera` без `chati`: без источника нет факта |
+| Роли | `agents/` | 2 у `chati`, 5 у `focus` |
 | Процедуры | `skills/` — 1 каталог | ZERA-уборка структуры |
 | Шаблоны | `templates/` | конфиг для Linux и Windows + локальный оверлей |
-| Установка | `install.sh`, `install.ps1` | одна команда: клон, конфиг, режим |
-| Обслуживание | `scripts/bootstrap.*`, `scripts/profile.py` | заполнение конфига и переключение режимов |
+| Установка | `install.sh`, `install.ps1` | одна команда: клон, конфиг, состав |
+| Обслуживание | `scripts/bootstrap.*`, `scripts/profile.py` | заполнение конфига и сборка состава |
 
 ## Роли
 
-| Роль | Режим | Когда нужна |
-|---|---|---|
-| `ЧАТИ` | primary | интерфейс и координация: простые задачи делает сам, помощников зовёт по делу |
-| `executor` | subagent | ограниченная реализация: код и локальные проверки |
-| `antigravity-focus` | primary | работа по цели с планом шагов и проверкой перед сдачей |
+| Роль | Сущность | Режим | Когда нужна |
+|---|---|---|---|
+| `ЧАТИ` | `chati` | primary | интерфейс и координация: простые задачи делает сам, помощников зовёт по делу |
+| `executor` | `chati` | subagent | ограниченная реализация: код и локальные проверки |
+| `antigravity-focus` | `focus` | primary | работа по цели с планом шагов и проверкой перед сдачей |
 
-Плюс слой фокуса: `evidence-scout`, `code-reviewer`, `coder`, `deep-research`.
-Его инструменты — в `plugins/antigravity-focus/`, подробности в [docs/focus.md](docs/focus.md).
+Роли фокуса: `evidence-scout`, `code-reviewer`, `coder`, `deep-research`.
+Их инструменты — в `plugins/antigravity-focus/`, подробности в [docs/focus.md](docs/focus.md).
 
 Встроенные роли OpenCode (`explore`, `general`) остаются доступны и не требуют настройки.
 Свои роли добавляются одним markdown-файлом — см. [docs/customize.md](docs/customize.md).
@@ -143,7 +143,7 @@ python3 scripts/profile.py both
 
 - **Плагинов, кроме инструментов фокуса.** Остальные — машинный слой: положите свои
   в `plugin/` рядом с конфигом, в git они не входят. Исключение — `plugins/antigravity-focus/`:
-  без зависимостей, переносится вместе с ролью, выключается `--no-focus`.
+  без зависимостей, переносится вместе с ролью, выключается составом сущностей.
 - **Личных MCP и токенов.** Добавьте свои через `opencode mcp add`.
 - **Проектных ролей и процедур.** Общий слой намеренно узкий: правила, координатор, исполнитель, ZERA.
 
@@ -206,18 +206,18 @@ install.sh           установка одной командой (Linux/WSL)
 install.ps1          установка одной командой (Windows)
 AGENTS.md            конституция
 chati-style.md       стиль объяснений
-core-rules.md        кардинальное правило (режим zera)
+core-rules.md        кардинальное правило (zera без chati)
 agents/              роли: ядро и слой фокуса
 skills/              1 процедура
 plugins/             инструменты фокуса (V2)
 templates/           шаблоны конфига и локального оверлея
-scripts/             bootstrap, переключение режимов, проверка
-docs/                архитектура, ZERA, режимы, роли, процедуры, фокус, настройка
+scripts/             bootstrap, сборка состава, проверка
+docs/                архитектура, сущности, ZERA, роли, процедуры, фокус, настройка
 ```
 
 ## Требования
 
-- OpenCode 1.18+ (V1) или 2.x (V2). Инструменты фокуса требуют V2: без неё ставьте `--no-focus`.
+- OpenCode 1.18+ (V1) или 2.x (V2). Сущность `focus` требует V2: на 1.x её не включайте.
 - Провайдер моделей, доступный вашему аккаунту.
 - Git и Bash/PowerShell для установки.
 

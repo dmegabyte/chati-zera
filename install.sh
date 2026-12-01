@@ -2,46 +2,65 @@
 # Установка chati-zera в конфиг OpenCode одной командой.
 #
 #   curl -fsSL https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.sh | sh
-#   sh install.sh --mode zera
+#   sh install.sh --focus --zera
 #
-# По умолчанию ставит ЧАТИ и ZERA вместе в ~/.config/opencode.
+# Три сущности включаются независимо: chati, zera, focus.
+# Без флагов ставит chati + zera.
 set -eu
 
 REPO="https://github.com/dmegabyte/chati-zera.git"
 TARGET="${CONFIG_DIR:-$HOME/.config/opencode}"
-MODE="both"
 MODEL=""
-FOCUS="--focus"
-AGENT=""
+ENTITIES=""
 
 usage() {
   cat <<'TXT'
-Установка chati-zera.
+Установка chati-zera: три независимые сущности.
+
+  --chati        ЧАТИ и executor: правила, координатор, исполнитель
+  --zera         принцип ZERA, кардинальное правило и скилл zera-cleanup
+  --focus        Antigravity Focus: плагин, 7 инструментов, 5 ролей (OpenCode 2.x)
 
   --dir PATH     куда ставить (по умолчанию ~/.config/opencode)
-  --mode MODE    chati | zera | both (по умолчанию both)
   --model NAME   прописать модель, например openai/gpt-5
-  --no-focus     не подключать инструменты фокуса (нужен OpenCode 2.x)
-  --agent NAME   агент по умолчанию: chati | focus (focus = antigravity-focus)
+  --mode MODE    старое имя набора: chati | zera | both
   -h, --help     эта справка
+
+Без флагов ставит chati + zera. zera сочетается с любой сущностью;
+chati и focus — разные основные агенты, вместе не включаются.
 TXT
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --chati) ENTITIES="$ENTITIES chati"; shift ;;
+    --zera) ENTITIES="$ENTITIES zera"; shift ;;
+    --focus) ENTITIES="$ENTITIES focus"; shift ;;
     --dir) TARGET="$2"; shift 2 ;;
-    --mode) MODE="$2"; shift 2 ;;
     --model) MODEL="$2"; shift 2 ;;
-    --no-focus) FOCUS="--no-focus"; shift ;;
-    --agent) AGENT="$2"; shift 2 ;;
+    --mode)
+      case "$2" in
+        chati) ENTITIES="$ENTITIES chati" ;;
+        zera) ENTITIES="$ENTITIES zera" ;;
+        both) ENTITIES="$ENTITIES chati zera" ;;
+        *) echo "Режим должен быть chati, zera или both." >&2; exit 2 ;;
+      esac
+      shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Неизвестный параметр: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
 
-case "$MODE" in
-  chati|zera|both) ;;
-  *) echo "Режим должен быть chati, zera или both." >&2; exit 2 ;;
+[ -n "$ENTITIES" ] || ENTITIES=" chati zera"
+
+case " $ENTITIES " in
+  *" chati "*)
+    case " $ENTITIES " in
+      *" focus "*)
+        echo "chati и focus — разные основные агенты: выберите один." >&2
+        echo "  --chati --zera        или        --focus --zera" >&2
+        exit 2 ;;
+    esac ;;
 esac
 
 if [ -f "$TARGET" ]; then
@@ -54,7 +73,7 @@ if [ -d "$TARGET/.git" ]; then
   case "$url" in
     *chati-zera*)
       echo "Уже установлено: $TARGET"
-      echo "Обновление: cd $TARGET && git pull && python3 scripts/profile.py both"
+      echo "Обновление: cd $TARGET && git pull && python3 scripts/profile.py$ENTITIES"
       ;;
     *)
       echo "В $TARGET уже другой git-репозиторий ($url)." >&2
@@ -84,18 +103,11 @@ if [ -n "$MODEL" ]; then
 fi
 
 if command -v python3 >/dev/null 2>&1; then
-  if [ -n "$AGENT" ]; then
-    python3 "$TARGET/scripts/profile.py" "$MODE" "$FOCUS" --agent "$AGENT"
-  else
-    python3 "$TARGET/scripts/profile.py" "$MODE" "$FOCUS"
-  fi
+  # shellcheck disable=SC2086  # список сущностей передаётся позиционными аргументами
+  python3 "$TARGET/scripts/profile.py" $ENTITIES
 else
-  if [ "$MODE" = "both" ]; then
-    echo "python3 не найден: режим both уже включён шаблоном."
-  else
-    echo "python3 не найден: переключите режим вручную после установки Python:" >&2
-    echo "  python3 $TARGET/scripts/profile.py $MODE $FOCUS${AGENT:+ --agent $AGENT}" >&2
-  fi
+  echo "python3 не найден: сущности не применены." >&2
+  echo "  python3 $TARGET/scripts/profile.py$ENTITIES" >&2
 fi
 
 if ! command -v opencode >/dev/null 2>&1; then

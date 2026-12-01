@@ -10,10 +10,6 @@
     "{{CONFIG_DIR}}/ZERA.md",
     "{{CONFIG_DIR}}/AGENTS.local.md"
   ],
-  // Инструменты фокуса (V2). Выключить: python3 scripts/profile.py both --no-focus
-  "plugins": [
-    "{{CONFIG_DIR}}/plugins/antigravity-focus"
-  ],
   "experimental": {
     "todo": true
   },

@@ -15,9 +15,16 @@
 *.db-shm
 *.db-wal
 
-# Режимы
-/agents.off/
-/skills.off/
-/AGENTS.chati.md
+# Выключенные сущности (*.off) и выбранный набор
+/AGENTS.md.off
+/chati-style.md.off
+/ZERA.md.off
+/core-rules.md.off
 /agents/*.off
+/skills/*.off
+/plugins.off/
 /.profile
+
+# Python
+__pycache__/
+*.pyc

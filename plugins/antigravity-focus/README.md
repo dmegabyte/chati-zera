@@ -4,4 +4,4 @@ Server plugin for `antigravity-focus`, tested with OpenCode 2.4.1. Registers foc
 
 Test: `node --test tests/focus.test.mjs`. A temporary isolated OpenCode probe can validate actual registration, execution and restart persistence without model requests. The plugin has no dependencies.
 
-В репозитории chati-zera слой включается флагом `--focus` и выключается `--no-focus`; контекст и границы — в `docs/focus.md`.
+В репозитории chati-zera это сущность `focus`: включается флагом `--focus` или `scripts/profile.py focus`, не сочетается с `chati`. Контекст и границы — в `docs/focus.md`, состав — в `docs/entities.md`.

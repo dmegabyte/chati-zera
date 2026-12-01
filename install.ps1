@@ -1,21 +1,39 @@
 # Установка chati-zera в конфиг OpenCode одной командой.
 #
 #   irm https://raw.githubusercontent.com/dmegabyte/chati-zera/main/install.ps1 | iex
-#   .\install.ps1 -Mode zera
-#   .\install.ps1 -NoFocus     не подключать инструменты фокуса (без OpenCode 2.x)
-#   .\install.ps1 -Agent focus агент по умолчанию: antigravity-focus
+#   .\install.ps1 -Focus -Zera
 #
-# По умолчанию ставит ЧАТИ и ZERA вместе в %USERPROFILE%\.config\opencode.
+# Три сущности включаются независимо: chati, zera, focus.
+# Без флагов ставит chati + zera.
 param(
   [string]$Dir = "$env:USERPROFILE\.config\opencode",
-  [ValidateSet("chati", "zera", "both")][string]$Mode = "both",
-  [string]$Model,
-  [switch]$NoFocus,
-  [string]$Agent
+  [switch]$Chati,
+  [switch]$Zera,
+  [switch]$Focus,
+  [ValidateSet("chati", "zera", "both")][string]$Mode,
+  [string]$Model
 )
 
 $ErrorActionPreference = "Stop"
 $Repo = "https://github.com/dmegabyte/chati-zera.git"
+
+$entities = @()
+if ($Chati) { $entities += "chati" }
+if ($Zera) { $entities += "zera" }
+if ($Focus) { $entities += "focus" }
+if ($Mode) {
+  switch ($Mode) {
+    "chati" { $entities += "chati" }
+    "zera" { $entities += "zera" }
+    "both" { $entities += @("chati", "zera") }
+  }
+}
+if (-not $entities) { $entities = @("chati", "zera") }
+$entities = $entities | Select-Object -Unique
+
+if (($entities -contains "chati") -and ($entities -contains "focus")) {
+  throw "chati и focus — разные основные агенты: выберите один. Используйте -Chati -Zera или -Focus -Zera."
+}
 
 if (Test-Path $Dir -PathType Leaf) {
   throw "$Dir — это файл, а не каталог."
@@ -27,7 +45,7 @@ if (Test-Path "$Dir\.git") {
     throw "В $Dir уже другой git-репозиторий ($url). Укажите другой каталог: -Dir PATH"
   }
   Write-Host "Уже установлено: $Dir"
-  Write-Host "Обновление: cd $Dir; python scripts/profile.py both; git pull"
+  Write-Host "Обновление: cd $Dir; git pull; python scripts/profile.py $($entities -join ' ')"
 } elseif ((Test-Path $Dir) -and ((Get-ChildItem $Dir -Force | Measure-Object).Count -gt 0)) {
   throw "Каталог $Dir не пуст и это не chati-zera. Укажите другой: -Dir PATH"
 } else {
@@ -53,18 +71,10 @@ if ($Model) {
 $py = Get-Command python -ErrorAction SilentlyContinue
 if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
 if ($py) {
-  $focus = if ($NoFocus) { "--no-focus" } else { "--focus" }
-  if ($Agent) {
-    & $py.Source "$Dir\scripts\profile.py" $Mode $focus --agent $Agent
-  } else {
-    & $py.Source "$Dir\scripts\profile.py" $Mode $focus
-  }
+  & $py.Source "$Dir\scripts\profile.py" @entities
 } else {
-  if ($Mode -eq "both") {
-    Write-Host "python не найден: режим both уже включён шаблоном."
-  } else {
-    Write-Warning "python не найден: переключите режим вручную после установки Python."
-  }
+  Write-Warning "python не найден: сущности не применены."
+  Write-Host "  python $Dir\scripts\profile.py $($entities -join ' ')"
 }
 
 if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {

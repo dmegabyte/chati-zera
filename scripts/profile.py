@@ -1,78 +1,97 @@
 #!/usr/bin/env python3
-"""Переключение режимов chati-zera: chati | zera | both.
+"""Сборка конфига из трёх независимых сущностей: chati, zera, focus.
 
-- Меняет состав `instructions` в opencode.jsonc.
-- Включает и выключает каталоги `agents/` и `skills/`, переименовывая их в `*.off`.
-- В режиме `zera` убирает `AGENTS.md` (правила персоны), переименовывая его в `AGENTS.chati.md`.
-- Включает и выключает инструменты фокуса: путь в `plugins` и роль `antigravity-focus`.
-- Записывает выбранный режим в `.profile`.
+Запуск: python3 scripts/profile.py [chati] [zera] [focus]
 
-Запуск: python3 scripts/profile.py chati|zera|both [--focus|--no-focus] [--agent NAME]
+Что делает:
+- включает и выключает файлы каждой сущности, переименовывая их в `*.off`;
+- собирает блок `instructions` из включённых сущностей;
+- ставит `default_agent` по включённой сущности-агенту;
+- подключает или отключает плагин фокуса в `plugins`.
+
+Ограничение: `chati` и `focus` — два разных основных агента, вместе не включаются.
+`zera` — принцип, сочетается с любой из них и работает сам по себе.
 """
 import re
 import sys
 from pathlib import Path
 
-MODES = {
-    "chati": {"agents": True, "skills": False, "zera": False},
-    "zera": {"agents": False, "skills": True, "zera": True},
-    "both": {"agents": True, "skills": True, "zera": True},
+ENTITIES = {
+    "chati": {
+        "files": ["AGENTS.md", "chati-style.md", "agents/chati.md", "agents/executor.md"],
+        "agent": "chati",
+    },
+    "zera": {
+        "files": ["ZERA.md", "core-rules.md", "skills/zera-cleanup"],
+    },
+    "focus": {
+        "files": [
+            "agents/antigravity-focus.md",
+            "agents/evidence-scout.md",
+            "agents/code-reviewer.md",
+            "agents/coder.md",
+            "agents/deep-research.md",
+            "plugins",
+        ],
+        "plugin": "plugins/antigravity-focus",
+        "agent": "antigravity-focus",
+    },
 }
 
-FOCUS_DIR = "plugins/antigravity-focus"
-FOCUS_AGENT = "agents/antigravity-focus.md"
+EXCLUSIVE = ("chati", "focus")
 
 root = Path(__file__).resolve().parent.parent
 config = root / "opencode.jsonc"
 
 
-def toggle_dir(name: str, enabled: bool) -> None:
-    live = root / name
-    off = root / f"{name}.off"
-    if enabled:
-        if off.is_dir() and not live.is_dir():
-            off.rename(live)
-        elif off.is_dir() and live.is_dir():
-            print(f"warning: {name} и {name}.off существуют одновременно")
-    else:
-        if live.is_dir() and not off.is_dir():
-            live.rename(off)
+def rel(path: Path) -> str:
+    return path.relative_to(root).as_posix()
 
 
-def toggle_file(live_name: str, off_name: str, enabled: bool) -> None:
-    live = root / live_name
-    off = root / off_name
+def migrate() -> None:
+    """Переносит состояние старой раскладки (каталоги целиком) в новую."""
+    legacy = {"AGENTS.chati.md": "AGENTS.md", "agents.off": "agents", "skills.off": "skills"}
+    for old, new in legacy.items():
+        old_path, new_path = root / old, root / new
+        if old_path.exists() and not new_path.exists():
+            old_path.rename(new_path)
+
+
+def toggle(name: str, enabled: bool) -> None:
+    live, off = root / name, root / (name + ".off")
     if enabled:
         if off.exists() and not live.exists():
             off.rename(live)
         elif off.exists() and live.exists():
-            print(f"warning: {live_name} и {off_name} существуют одновременно")
+            print(f"warning: {name} и {name}.off существуют одновременно")
     else:
         if live.exists() and not off.exists():
             live.rename(off)
 
 
-def instructions(mode: dict) -> str:
+def instructions(enabled: set) -> str:
     files = []
-    if not mode["agents"]:
-        files.append("core-rules.md")
-    if mode["zera"]:
+    if "zera" in enabled:
+        if "chati" not in enabled:
+            files.append("core-rules.md")
         files.append("ZERA.md")
-    if mode["agents"]:
+    if "chati" in enabled:
         files.append("chati-style.md")
     files.append("AGENTS.local.md")
-    body = ",\n".join('    "{{DIR}}/' + f + '"' for f in files)
+    body = ",\n".join(f'    "{{{{DIR}}}}/{name}"' for name in files)
     return f'"instructions": [\n{body}\n  ],'
 
 
-def set_focus(text: str, enabled: bool) -> str:
-    entry = f"{root.as_posix()}/{FOCUS_DIR}"
+def set_focus_plugin(text: str, enabled: bool) -> str:
+    entry = f"{root.as_posix()}/{ENTITIES['focus']['plugin']}"
     match = re.search(r'"plugins"\s*:\s*\[(.*?)\]', text, flags=re.S)
     if match:
-        items = [s for s in re.findall(r'"([^"]+)"', match.group(1)) if not s.endswith(FOCUS_DIR)]
+        items = [s for s in re.findall(r'"([^"]+)"', match.group(1)) if not s.endswith(ENTITIES["focus"]["plugin"])]
         if enabled:
             items.insert(0, entry)
-        block = '"plugins": []' if not items else '"plugins": [\n' + ",\n".join(f'    "{i}"' for i in items) + "\n  ]"
+        if not items:
+            return remove_key(text, "plugins")
+        block = '"plugins": [\n' + ",\n".join(f'    "{i}"' for i in items) + "\n  ]"
         return text[: match.start()] + block + text[match.end():]
     if not enabled:
         return text
@@ -84,7 +103,22 @@ def set_focus(text: str, enabled: bool) -> str:
     return head + block + text[index:]
 
 
-def set_default_agent(text: str, name: str) -> str:
+def remove_key(text: str, key: str) -> str:
+    match = re.search(r'\n?[ \t]*"' + key + r'"\s*:\s*(\[.*?\]|"[^"]*")\s*,?', text, flags=re.S)
+    if not match:
+        return text
+    before, after = text[: match.start()], text[match.end():]
+    if after.lstrip().startswith(("}", "]")):
+        before = before.rstrip()
+        if before.endswith(","):
+            before = before[:-1]
+        return before + after
+    return before + after
+
+
+def set_default_agent(text: str, name) -> str:
+    if name is None:
+        return remove_key(text, "default_agent")
     if re.search(r'"default_agent"\s*:\s*"[^"]*"', text):
         return re.sub(r'("default_agent"\s*:\s*)"[^"]*"', lambda m: m.group(1) + f'"{name}"', text, count=1)
     index = text.rstrip().rfind("}")
@@ -94,79 +128,102 @@ def set_default_agent(text: str, name: str) -> str:
     return head + f'\n  "default_agent": "{name}",\n' + text[index:]
 
 
+def default_agent(enabled: set):
+    for name in EXCLUSIVE:
+        if name in enabled:
+            return ENTITIES[name]["agent"]
+    return None
+
+
+def restore_all() -> None:
+    for data in ENTITIES.values():
+        for path in data["files"]:
+            toggle(path, True)
+
+
+def current() -> set:
+    return {
+        name for name, data in ENTITIES.items()
+        if any((root / f).exists() for f in data["files"])
+    }
+
+
 def main() -> int:
     args = sys.argv[1:]
-    focus = None
-    agent = None
+    if args in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if args == ["--status"]:
+        print("включено: " + (", ".join(sorted(current())) or "ничего"))
+        return 0
+    if args == ["--restore"]:
+        migrate()
+        restore_all()
+        print("все файлы сущностей возвращены на место")
+        return 0
+
     names = []
     index = 0
     while index < len(args):
         arg = args[index]
-        if arg == "--focus":
-            focus = True
-        elif arg == "--no-focus":
-            focus = False
-        elif arg == "--agent":
+        if arg == "--mode":
             if index + 1 >= len(args):
-                print("--agent требует имя роли")
+                print("--mode требует chati, zera или both")
                 return 2
-            agent = args[index + 1]
+            legacy = {"chati": ["chati"], "zera": ["zera"], "both": ["chati", "zera"]}
+            mode = args[index + 1]
+            if mode not in legacy:
+                print("--mode: допустимо chati, zera или both")
+                return 2
+            names.extend(legacy[mode])
             index += 1
+        elif arg.startswith("-"):
+            print(f"Неизвестный параметр: {arg}")
+            return 2
         else:
             names.append(arg)
         index += 1
-    if len(names) != 1 or names[0] not in MODES:
-        print("usage: python3 scripts/profile.py chati|zera|both [--focus|--no-focus] [--agent NAME]")
+
+    if not names:
+        print(__doc__.strip())
         return 2
-    name = names[0]
-    mode = MODES[name]
+    unknown = [name for name in names if name not in ENTITIES]
+    if unknown:
+        print(f"Неизвестная сущность: {', '.join(unknown)}. Допустимо: chati, zera, focus")
+        return 2
 
-    if not mode["agents"] and focus:
-        print("warning: режим без агентов — инструменты фокуса выключены")
-        focus = False
+    enabled = set(names)
+    both = [name for name in EXCLUSIVE if name in enabled]
+    if len(both) > 1:
+        print(
+            "chati и focus — разные основные агенты: включите один из них.\n"
+            "  python3 scripts/profile.py chati [zera]\n"
+            "  python3 scripts/profile.py focus [zera]"
+        )
+        return 2
 
-    if agent:
-        agent = {"focus": "antigravity-focus"}.get(agent, agent)
-        if not mode["agents"]:
-            print("warning: режим без агентов — default_agent не менялся")
-            agent = None
-        elif agent == "antigravity-focus" and focus is False:
-            print("warning: фокус выключен — роль antigravity-focus останется без инструментов")
+    migrate()
 
-    toggle_dir("agents", mode["agents"])
-    toggle_dir("skills", mode["skills"])
-    toggle_file("AGENTS.md", "AGENTS.chati.md", mode["agents"])
-    toggle_dir("plugins", True)
+    for name, data in ENTITIES.items():
+        for path in data["files"]:
+            toggle(path, name in enabled)
 
     if config.exists():
         text = config.read_text(encoding="utf-8")
         text = text.replace("{{CONFIG_DIR}}", root.as_posix()).replace("{{DIR}}", root.as_posix())
-        block = instructions(mode).replace("{{DIR}}", root.as_posix())
+        block = instructions(enabled).replace("{{DIR}}", root.as_posix())
         text, count = re.subn(r'"instructions":\s*\[.*?\],', block, text, count=1, flags=re.S)
         if count == 0:
             print("warning: блок instructions не найден в opencode.jsonc")
-        if focus is not None:
-            text = set_focus(text, focus)
-        if agent:
-            text = set_default_agent(text, agent)
-        has_focus = root.as_posix() + "/" + FOCUS_DIR in text
+        text = set_focus_plugin(text, "focus" in enabled)
+        text = set_default_agent(text, default_agent(enabled))
         config.write_text(text, encoding="utf-8")
     else:
-        has_focus = focus if focus is not None else True
-        print("warning: opencode.jsonc не найден — режим применён только к каталогам")
+        print("warning: opencode.jsonc не найден — сущности применены только к файлам")
 
-    if focus is not None and mode["agents"]:
-        toggle_file(FOCUS_AGENT, FOCUS_AGENT + ".off", focus)
-    elif not (root / FOCUS_AGENT).exists() and (root / (FOCUS_AGENT + ".off")).exists():
-        has_focus = False
-
-    (root / ".profile").write_text(name + "\n", encoding="utf-8")
-    print(
-        f"режим: {name} | агенты: {'вкл' if mode['agents'] else 'выкл'} | "
-        f"скиллы: {'вкл' if mode['skills'] else 'выкл'} | ZERA: {'вкл' if mode['zera'] else 'выкл'} | "
-        f"фокус: {'вкл' if has_focus else 'выкл'}"
-        + (f" | агент по умолчанию: {agent}" if agent else "")
-    )
+    (root / ".profile").write_text(" ".join(sorted(enabled)) + "\n", encoding="utf-8")
+    agent = default_agent(enabled) or "встроенный"
+    print(f"сущности: {', '.join(sorted(enabled))} | агент по умолчанию: {agent}")
     return 0
 
 

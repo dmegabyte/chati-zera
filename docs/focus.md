@@ -46,39 +46,35 @@
 ## Требования
 
 - OpenCode **2.x**: плагин использует `ctx.tool.transform`, `ctx.session.hook` и `ctx.storage`.
-  На 1.x он не загрузится.
+  На 1.x сущность не включайте.
 - Node не нужен: OpenCode сам исполняет плагин.
 - Модель в ролях не закреплена: задайте её локально в `opencode.jsonc`.
 
 ## Включить и выключить
 
-По умолчанию `install.sh` и шаблоны подключают слой. Сразу с фокусом как агентом
-по умолчанию:
+`focus` — одна из трёх сущностей репозитория. Она не входит в набор по умолчанию,
+поэтому включается явно:
 
 ```sh
-sh install.sh --agent focus       # Linux / WSL, затем opencode
-.\install.ps1 -Agent focus        # Windows
+sh install.sh --focus             # Linux / WSL, затем opencode
+sh install.sh --focus --zera      # вместе с принципом ZERA
+.\install.ps1 -Focus -Zera        # Windows
 ```
 
-Выключить при установке:
-
-```sh
-sh install.sh --no-focus          # Linux / WSL
-.\install.ps1 -NoFocus            # Windows
-```
+Вместе с `chati` не включается: это два разных основных агента.
 
 В уже установленном конфиге:
 
 ```sh
-python3 scripts/profile.py both --focus      # включить
-python3 scripts/profile.py both --no-focus   # выключить
-python3 scripts/profile.py both --focus --agent focus   # и сделать агентом по умолчанию
-python3 scripts/profile.py both --agent chati           # вернуть ЧАТИ
+python3 scripts/profile.py focus zera   # включить фокус вместе с ZERA
+python3 scripts/profile.py chati zera   # перейти на ЧАТИ
+python3 scripts/profile.py --status     # что включено сейчас
 ```
 
-Выключение убирает путь из `plugins` в `opencode.jsonc` и переименовывает роль
-в `agents/antigravity-focus.md.off`. Остальные роли слоя остаются на месте:
-без вызывающего они не активируются.
+OpenCode подхватывает плагины из каталога `plugins/` сам, без записи в конфиге.
+Поэтому выключение убирает путь из `plugins` в `opencode.jsonc`, переименовывает пять
+ролей в `.off` и уводит весь каталог `plugins/` в `plugins.off/`. Содержимое не удаляется:
+`--restore` возвращает файлы на место перед `git pull`.
 
 ## Границы
 
@@ -90,8 +86,9 @@ python3 scripts/profile.py both --agent chati           # вернуть ЧАТ�
 ## Проверка
 
 ```sh
-node --test plugins/antigravity-focus/tests/focus.test.mjs   # 8 тестов
-python3 scripts/check.py                                     # роль, файлы, подключение
+node --test plugins/antigravity-focus/tests/focus.test.mjs   # 8 тестов плагина
+python3 -m unittest discover -s tests                        # 9 тестов сборки конфига
+python3 scripts/check.py                                     # роль, файлы, сущности
 ```
 
 Оба запуска входят в CI (`.github/workflows/check.yml`).
